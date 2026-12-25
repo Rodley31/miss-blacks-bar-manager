@@ -1,0 +1,221 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Miss Black's Bar Manager</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101010;color:#fff;font-family:Arial,sans-serif}
+header{background:#080808;padding:22px 16px;border-bottom:2px solid #d4af37}
+h1{color:#d4af37;font-size:21px;margin:0}
+header p{color:#bbb;font-size:12px}
+nav{display:flex;overflow-x:auto;gap:8px;padding:12px;background:#171717}
+button{background:#292929;color:#f2d477;border:1px solid #d4af37;padding:12px;border-radius:9px;font-weight:bold}
+nav button{white-space:nowrap}
+button.active,.gold{background:#d4af37;color:#111}
+main{padding:15px;max-width:700px;margin:auto}
+section{display:none}
+section.active{display:block}
+h2{color:#d4af37;font-size:19px}
+.card{background:#1d1d1d;border:1px solid #393939;padding:15px;border-radius:12px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.value{font-size:23px;font-weight:bold;margin-top:8px}
+label{display:block;margin:13px 0 6px;color:#e6ce87}
+input,select{width:100%;padding:12px;background:#111;color:white;border:1px solid #555;border-radius:8px;font-size:16px}
+form button{width:100%;margin-top:16px}
+.item{padding:12px 0;border-bottom:1px solid #444}
+.small{font-size:12px;color:#aaa}
+</style>
+</head>
+<body>
+<header>
+<h1>MISS BLACK'S BAR MANAGER</h1>
+<p>Manage your bar with ease | FCFA</p>
+</header>
+<nav>
+<button class="active" onclick="show('home',this)">Home</button>
+<button onclick="show('sales',this)">Sales</button>
+<button onclick="show('products',this)">Products</button>
+<button onclick="show('expenses',this)">Expenses</button>
+<button onclick="show('reports',this)">Reports</button>
+</nav>
+<main>
+<section id="home" class="active">
+<h2>Today's Dashboard</h2>
+<div class="grid">
+<div class="card">Today's Sales<div class="value" id="todaySales">0</div><small>FCFA</small></div>
+<div class="card">Expenses<div class="value" id="todayExpenses">0</div><small>FCFA</small></div>
+<div class="card">Transactions<div class="value" id="transactions">0</div></div>
+<div class="card">Products<div class="value" id="productCount">0</div></div>
+</div>
+<div class="card"><h3>Recent Sales</h3><div id="recent">No sales yet.</div></div>
+</section>
+
+<section id="sales">
+<h2>Record a Sale</h2>
+<div class="card">
+<form id="saleForm">
+<label>Product</label>
+<select id="saleProduct"></select>
+<label>Unit</label>
+<select id="saleUnit">
+<option value="bottle">Bottle / Item</option>
+<option value="crate">Crate</option>
+<option value="plate">Plate</option>
+</select>
+<label>Quantity</label>
+<input id="saleQty" type="number" min="1" value="1" required>
+<label>Price per unit (FCFA)</label>
+<input id="salePrice" type="number" min="0" required>
+<label>Payment</label>
+<select id="payment"><option>Cash</option><option>MTN Mobile Money</option><option>Other Mobile Money</option></select>
+<button class="gold">Save Sale</button>
+</form>
+</div>
+</section>
+
+<section id="products">
+<h2>Product Management</h2>
+<div class="card">
+<form id="productForm">
+<label>Product Name</label>
+<input id="productName" required>
+<label>Category</label>
+<select id="category"><option>Drink</option><option>Food</option><option>Ingredient</option><option>Other</option></select>
+<label>Stock Unit</label>
+<select id="unit"><option value="bottle">Bottle / Item</option><option value="plate">Plate</option></select>
+<label>Selling Price (FCFA)</label>
+<input id="price" type="number" min="0" value="0">
+<label>Buying Cost (FCFA)</label>
+<input id="cost" type="number" min="0" value="0">
+<label>Opening Stock</label>
+<input id="stock" type="number" min="0" value="0">
+<label>Items per crate</label>
+<input id="pack" type="number" min="1" value="12">
+<button class="gold">Add Product</button>
+</form>
+</div>
+<div class="card"><h3>Catalogue</h3><div id="catalogue"></div></div>
+</section>
+
+<section id="expenses">
+<h2>Record an Expense</h2>
+<div class="card">
+<form id="expenseForm">
+<label>Description</label>
+<input id="description" required>
+<label>Amount (FCFA)</label>
+<input id="amount" type="number" min="1" required>
+<button class="gold">Save Expense</button>
+</form>
+</div>
+<div class="card"><h3>Recent Expenses</h3><div id="expenseList"></div></div>
+</section>
+
+<section id="reports">
+<h2>Business Reports</h2>
+<div class="card" id="summary"></div>
+<button class="gold" onclick="exportData()">Export Sales CSV</button>
+</section>
+</main>
+
+<script>
+const defaults=[
+["Guinness","Drink","bottle"],
+["Booster","Drink","bottle"],
+["Castel","Drink","bottle"],
+["33 Export","Drink","bottle"],
+["Coca-Cola","Drink","bottle"],
+["Water","Drink","bottle"],
+["Grenadine","Drink","bottle"],
+["D'jino Juice","Drink","bottle"],
+["Rice and chicken","Food","plate"],
+["Eru and fufu","Food","plate"],
+["Jollof rice","Food","plate"]
+];
+
+function load(key,fallback){
+try{return JSON.parse(localStorage.getItem(key))||fallback}
+catch(e){return fallback}
+}
+let products=load("mb_products",defaults.map((p,i)=>({
+id:i+1,name:p[0],category:p[1],unit:p[2],price:0,cost:0,stock:0,pack:12
+})));
+let sales=load("mb_sales",[]);
+let expenses=load("mb_expenses",[]);
+
+function save(){
+localStorage.setItem("mb_products",JSON.stringify(products));
+localStorage.setItem("mb_sales",JSON.stringify(sales));
+localStorage.setItem("mb_expenses",JSON.stringify(expenses));
+}
+function today(){return new Date().toLocaleDateString()}
+function money(n){return Math.round(n).toLocaleString()+" FCFA"}
+function show(id,button){
+document.querySelectorAll("section").forEach(s=>s.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+button.classList.add("active");
+render();
+}
+function render(){
+let todaySales=sales.filter(s=>s.date===today());
+let todayExpenses=expenses.filter(e=>e.date===today());
+document.getElementById("todaySales").textContent=money(todaySales.reduce((a,s)=>a+s.total,0));
+document.getElementById("todayExpenses").textContent=money(todayExpenses.reduce((a,e)=>a+e.amount,0));
+document.getElementById("transactions").textContent=todaySales.length;
+document.getElementById("productCount").textContent=products.length;
+document.getElementById("saleProduct").innerHTML=products.map(p=>`<option value="${p.id}">${p.name}</option>`).join("");
+document.getElementById("catalogue").innerHTML=products.map(p=>`<div class="item"><b>${p.name}</b><br><span class="small">${p.category} | Stock: ${p.stock} | Price: ${money(p.price)}</span><br><button onclick="editProduct(${p.id})">Edit</button></div>`).join("");
+document.getElementById("recent").innerHTML=sales.slice(-5).reverse().map(s=>`<div class="item">${s.product} × ${s.qty} — ${money(s.total)}</div>`).join("")||"No sales yet.";
+document.getElementById("expenseList").innerHTML=expenses.slice(-8).reverse().map(e=>`<div class="item">${e.description} — ${money(e.amount)}</div>`).join("")||"No expenses yet.";
+let total=sales.reduce((a,s)=>a+s.total,0);
+let ex=expenses.reduce((a,e)=>a+e.amount,0);
+document.getElementById("summary").innerHTML=`<p>Total sales: <b>${money(total)}</b></p><p>Total expenses: <b>${money(ex)}</b></p><p>Sales minus expenses: <b>${money(total-ex)}</b></p><p class="small">This is not net profit; product and ingredient costs must also be included.</p>`;
+}
+function editProduct(id){
+let p=products.find(x=>x.id===id);
+let price=prompt("Selling price",p.price);
+if(price===null)return;
+let cost=prompt("Buying cost",p.cost);
+if(cost===null)return;
+let stock=prompt("Current stock",p.stock);
+if(stock===null)return;
+p.price=+price||0;p.cost=+cost||0;p.stock=Math.max(0,+stock||0);
+save();render();
+}
+document.getElementById("productForm").addEventListener("submit",e=>{
+e.preventDefault();
+products.push({id:Date.now(),name:productName.value.trim(),category:category.value,unit:unit.value,price:+price.value||0,cost:+cost.value||0,stock:+stock.value||0,pack:+pack.value||12});
+e.target.reset();save();render();alert("Product added!");
+});
+document.getElementById("saleForm").addEventListener("submit",e=>{
+e.preventDefault();
+let p=products.find(x=>x.id===+saleProduct.value);
+let qty=+saleQty.value,unitSold=saleUnit.value,priceSold=+salePrice.value;
+let deduction=unitSold==="crate"?qty*p.pack:qty;
+if(unitSold==="crate"&&p.category!=="Drink"){alert("Crates are for drinks.");return}
+if(p.stock>0&&p.stock<deduction&&!confirm("Stock is lower than this sale. Continue?"))return;
+p.stock=Math.max(0,p.stock-deduction);
+sales.push({product:p.name,qty,unit:unitSold,total:qty*priceSold,payment:payment.value,date:today()});
+save();e.target.reset();saleQty.value=1;render();alert("Sale saved!");
+});
+document.getElementById("expenseForm").addEventListener("submit",e=>{
+e.preventDefault();
+expenses.push({description:description.value,amount:+amount.value,date:today()});
+save();e.target.reset();render();alert("Expense saved!");
+});
+function exportData(){
+let rows=[["Date","Product","Quantity","Payment","Amount"]];
+sales.forEach(s=>rows.push([s.date,s.product,s.qty+" "+s.unit,s.payment,s.total]));
+let csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");
+let a=document.createElement("a");
+a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
+a.download="miss-blacks-sales.csv";a.click();
+}
+render();
+</script>
+</body>
+</html>
