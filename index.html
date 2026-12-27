@@ -218,5 +218,20 @@ a.download="miss-blacks-sales.csv";a.click();
 }
 render();
 </script>
+  
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const SUPABASE_URL = 'https://cmbtivkgnkmjxvlmbrkr.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_zdjP8zTh1N27jlMMyxhMHQ_T1fe_4B5';
+
+  window.supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+  );
+
+  console.log('Supabase client initialized');
+});
+</script>
+
 </body>
 </html>
