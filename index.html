@@ -232,6 +232,25 @@ document.addEventListener('DOMContentLoaded', function () {
   console.log('Supabase client initialized');
 });
 </script>
+<script>
+document.addEventListener('DOMContentLoaded', async function () {
+  if (!window.supabaseClient) {
+    alert('Supabase is not initialized yet.');
+    return;
+  }
 
+  const { data, error } = await window.supabaseClient
+    .from('businesses')
+    .select('name, currency');
+
+  if (error) {
+    alert('Connection error: ' + error.message);
+    return;
+  }
+
+  alert('Connected successfully! ' + data[0].name + ' - ' + data[0].currency);
+});
+</script>
+  
 </body>
 </html>
